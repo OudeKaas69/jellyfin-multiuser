@@ -94,6 +94,20 @@ jobs:
           echo "IPK sha256:"
           sha256sum build/*.ipk
 
+      - name: Trigger webos-repo sync
+        if: ${{ env.RELEASE_TAG != '' && secrets.FORGEJO_TOKEN != '' }}
+        shell: bash
+        env:
+          API_BASE: ${{ github.server_url }}/api/v1
+          TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsS -X POST \
+            -H "Authorization: token ${TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"ref":"main"}' \
+            "${API_BASE}/repos/tsas/webos-repo/actions/workflows/update-repo.yml/dispatches" || echo "Warning: failed to trigger webos-repo sync"
+
       - name: Mirror to GitHub (OudeKaas69/jellyfin-multiuser)
         if: ${{ secrets.GH_MIRROR_TOKEN != '' }}
         shell: bash
